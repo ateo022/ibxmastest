@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IB CHRISTMAS BINGO</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display (title), Great Vibes (script for PNG header), Montserrat (bold CHRISTMAS), Inter (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@800;900&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-green: #224234;
+      --gold: #f9db5c;
+      --red-board: #99282c;
+      --red-pill: #a12c30;
+      --cream: #fdfbe9;
+      --charcoal: #1f2421;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-green);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--charcoal);
+      overflow-x: hidden;
+    }
+
+    /* Subtle festive radial vignette */
+    body {
+      background-image:
+        radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.05) 0%, transparent 55%),
+        radial-gradient(circle at 50% 100%, rgba(0, 0, 0, 0.22) 0%, transparent 60%);
+    }
+
+    .font-serif-title {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    /* Snowfall canvas overlay */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* Bingo cell styling */
+    .bingo-cell {
+      background-color: var(--cream);
+      border-radius: 10px;
+      aspect-ratio: 1 / 1.12;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.04);
+    }
+
+    .bingo-cell:active {
+      transform: scale(0.96);
+    }
+
+    .bingo-cell-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .bingo-prompt-pill {
+      position: absolute;
+      left: 5px;
+      right: 5px;
+      bottom: 6px;
+      background-color: rgba(153, 40, 44, 0.92);
+      color: #fdfbe9;
+      font-size: 9px;
+      line-height: 1.2;
+      font-weight: 600;
+      text-align: center;
+      padding: 3px 5px;
+      border-radius: 6px;
+      backdrop-filter: blur(2px);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    @media (min-width: 420px) {
+      .bingo-prompt-pill {
+        font-size: 10px;
+        padding: 4px 6px;
+      }
+    }
+
+    /* Subtle hover retake indicator on filled squares */
+    .bingo-cell.filled:hover .retake-badge {
+      opacity: 1;
+    }
+
+    .retake-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    /* Modal animations */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 22, 16, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--cream);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      transform: translateY(12px) scale(0.97);
+      transition: transform 0.22s ease;
+      overflow: hidden;
+      border: 3px solid var(--red-board);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-card.preview-card {
+      max-width: 460px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #172e24;
+      color: var(--gold);
+      border: 1.5px solid var(--gold);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start min-h-screen px-3 pt-7 pb-20 sm:pt-10 sm:pb-24">
+
+  <!-- Snowfall & Accumulation Overlay -->
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <!-- Toast Message -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Hidden native camera input -->
+  <input
+    type="file"
+    id="cameraInput"
+    accept="image/*"
+    capture="environment"
+    class="hidden"
+    aria-hidden="true"
+  />
+
+  <!-- Main App Container -->
+  <main class="relative z-10 w-full max-w-[440px] flex flex-col items-center">
+    <!-- Header -->
+    <header class="text-center mb-5 px-2">
+      <h1
+        class="font-serif-title font-black tracking-wide leading-tight"
+        style="color: var(--gold); font-size: clamp(1.85rem, 7.2vw, 2.55rem); text-shadow: 0 3px 10px rgba(0,0,0,0.32);"
+      >
+        IB CHRISTMAS BINGO
+      </h1>
+      <div class="text-2xl sm:text-3xl mt-1.5 tracking-widest select-none" aria-hidden="true">
+        🎄 🎁 🦌
+      </div>
+      <p class="mt-4 text-white uppercase font-extrabold tracking-wider text-xs sm:text-[13px] drop-shadow-sm">
+        FIND SOMEONE OUTSIDE YOUR GIS/TEAM WHO:
+      </p>
+    </header>
+
+    <!-- 3x3 Red Bingo Board -->
+    <section
+      id="bingoBoard"
+      class="w-full rounded-2xl p-2 sm:p-2.5 shadow-2xl"
+      style="background-color: var(--red-board);"
+      aria-label="Christmas Bingo 3 by 3 Board"
+    >
+      <div id="bingoGrid" class="grid grid-cols-3 gap-2 sm:gap-2.5">
+        <!-- Squares injected by JavaScript -->
+      </div>
+    </section>
+
+    <!-- Status Bar -->
+    <section
+      class="w-full mt-3.5 rounded-xl px-4 py-2.5 text-center shadow-lg"
+      style="background-color: var(--cream); color: var(--charcoal);"
+    >
+      <p id="statusText" class="font-bold text-xs sm:text-[13px] leading-snug">
+        0/9 unique squares completed to win
+      </p>
+      <p class="text-[10.5px] sm:text-[11px] text-neutral-600 mt-0.5 leading-snug">
+        Tap any square to take a photo, then enter the person's name.
+      </p>
+    </section>
+
+    <!-- Action Buttons -->
+    <div class="w-full mt-5 flex items-center justify-center gap-3">
+      <button
+        id="resetBtn"
+        type="button"
+        class="flex-1 max-w-[165px] py-3 px-4 rounded-full font-bold text-xs sm:text-[13px] text-white shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-1.5 cursor-pointer"
+        style="background-color: var(--red-board);"
+      >
+        <span>↺</span>
+        <span>Reset board</span>
+      </button>
+
+      <button
+        id="primaryActionBtn"
+        type="button"
+        class="flex-[1.35] max-w-[235px] py-3 px-4 rounded-full font-bold text-xs sm:text-[13px] shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-1.5 cursor-pointer"
+        style="background-color: var(--cream); color: var(--charcoal);"
+      >
+        <span id="primaryActionIcon">👁</span>
+        <span id="primaryActionLabel">Preview board</span>
+      </button>
+    </div>
+
+    <!-- Subtle secondary preview link when completed -->
+    <button
+      id="viewPreviewLink"
+      type="button"
+      class="hidden mt-3 text-[11.5px] font-semibold underline underline-offset-4 text-[#f9db5c] hover:text-white transition-colors cursor-pointer"
+    >
+      View 3×4 board preview
+    </button>
+  </main>
+
+  <!-- Name Entry Modal -->
+  <div id="nameModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+    <div class="modal-card p-5">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <h2 id="nameModalTitle" class="font-bold text-base text-[#224234]">
+            Who did you find?
+          </h2>
+          <p id="nameModalPrompt" class="text-xs text-neutral-600 mt-0.5 leading-snug"></p>
+        </div>
+        <button
+          id="nameModalClose"
+          type="button"
+          class="w-7 h-7 rounded-full bg-neutral-200 hover:bg-neutral-300 text-neutral-700 font-bold text-sm flex items-center justify-center shrink-0 cursor-pointer"
+          aria-label="Cancel"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Photo preview inside modal -->
+      <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-neutral-200 mb-3.5 border border-neutral-300">
+        <img id="modalPhotoPreview" src="" alt="Captured preview" class="w-full h-full object-cover" />
+      </div>
+
+      <form id="nameForm" class="space-y-3" novalidate>
+        <div>
+          <label for="personNameInput" class="block text-xs font-bold text-neutral-700 mb-1">
+            Person's name <span class="text-[#99282c]">*</span>
+          </label>
+          <input
+            id="personNameInput"
+            type="text"
+            placeholder="e.g. Alex Tan"
+            autocomplete="off"
+            maxlength="60"
+            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-neutral-300 focus:border-[#224234] focus:outline-none text-sm font-medium bg-white text-neutral-900"
+          />
+          <p id="nameError" class="hidden text-[11px] font-semibold text-[#99282c] mt-1"></p>
+          <p id="nameDuplicateWarning" class="hidden text-[11px] font-semibold text-amber-700 bg-amber-100 border border-amber-300 rounded-lg px-2.5 py-1.5 mt-1.5"></p>
+          <p class="text-[10.5px] text-neutral-500 mt-1.5">
+            Their name is kept hidden on the bingo square after saving.
+          </p>
+        </div>
+
+        <div class="flex gap-2.5 pt-1">
+          <button
+            id="retakePhotoBtn"
+            type="button"
+            class="flex-1 py-2.5 px-3 rounded-full text-xs font-bold bg-neutral-200 hover:bg-neutral-300 text-neutral-800 cursor-pointer"
+          >
+            Retake
+          </button>
+          <button
+            id="saveEntryBtn"
+            type="submit"
+            class="flex-[1.5] py-2.5 px-3 rounded-full text-xs font-bold text-white shadow-md cursor-pointer"
+            style="background-color: #224234;"
+          >
+            Save to square
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal (Custom, never using alert/confirm) -->
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-card p-5 text-center">
+      <div class="text-3xl mb-2" aria-hidden="true">🎄</div>
+      <h2 id="resetModalTitle" class="font-bold text-lg text-[#224234]">
+        Reset bingo board?
+      </h2>
+      <p class="text-xs text-neutral-600 mt-1.5 mb-5 leading-relaxed">
+        This will permanently clear all captured photos and saved names from your board.
+      </p>
+      <div class="flex gap-2.5">
+        <button
+          id="cancelResetBtn"
+          type="button"
+          class="flex-1 py-2.5 rounded-full text-xs font-bold bg-neutral-200 hover:bg-neutral-300 text-neutral-800 cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          id="confirmResetBtn"
+          type="button"
+          class="flex-1 py-2.5 rounded-full text-xs font-bold text-white shadow-md cursor-pointer"
+          style="background-color: var(--red-board);"
+        >
+          Yes, reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3x4 PNG Preview Modal -->
+  <div id="previewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="modal-card preview-card p-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 id="previewModalTitle" class="font-bold text-sm sm:text-base text-[#224234]">
+          3×4 Board Preview
+        </h2>
+        <button
+          id="previewCloseBtn"
+          type="button"
+          class="w-7 h-7 rounded-full bg-neutral-200 hover:bg-neutral-300 text-neutral-700 font-bold text-sm flex items-center justify-center cursor-pointer"
+          aria-label="Close preview"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto flex items-center justify-center bg-neutral-100 rounded-xl p-2 border border-neutral-200">
+        <img
+          id="previewImage"
+          src=""
+          alt="3x4 IB Christmas Bingo Board Preview"
+          class="w-full h-auto max-h-[65vh] object-contain rounded-lg shadow-sm"
+        />
+      </div>
+
+      <div class="mt-3.5 flex gap-2.5">
+        <button
+          id="previewCloseBtn2"
+          type="button"
+          class="flex-1 py-2.5 px-4 rounded-full text-xs font-bold bg-neutral-200 hover:bg-neutral-300 text-neutral-800 cursor-pointer"
+        >
+          Close
+        </button>
+        <button
+          id="previewDownloadBtn"
+          type="button"
+          class="flex-[1.5] py-2.5 px-4 rounded-full text-xs font-bold text-white shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+          style="background-color: #224234;"
+        >
+          <span>↓</span>
+          <span id="previewDownloadLabel">Download PNG</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offscreen canvas for generating 3x4 PNG -->
+  <canvas id="exportCanvas" width="1200" height="1600" class="hidden"></canvas>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ---------------------------------------------------------------
+         1. Configuration & Bingo Prompts
+      --------------------------------------------------------------- */
+      const STORAGE_KEY = "ib_christmas_bingo_v1";
+
+      const BINGO_PROMPTS = [
+        { id: 0, emoji: "🧣", text: "You share a common accused with" },
+        { id: 1, emoji: "📱", text: "Has 67 in their personal/work phone" },
+        { id: 2, emoji: "⚖️", text: "Has served at least 10 charges at once" },
+        { id: 3, emoji: "📁", text: "Does not have any ePIR" },
+        { id: 4, emoji: "❤️", text: "Is your work bestie" },
+        { id: 5, emoji: "💪", text: "Can do 70 push ups" },
+        { id: 6, emoji: "🎭", text: "Is an OC and strike a funny pose with him" },
+        { id: 7, emoji: "👨‍👩‍👧", text: "Has a family member in SPF" },
+        { id: 8, emoji: "⭐", text: "Has served more than 15 years in SPF" }
+      ];
+
+      // State: array of 9 slots -> null or { photo: dataUrl, name: string }
+      let boardState = loadState();
+      let activeSquareIndex = null;
+      let pendingPhotoDataUrl = null;
+      let latestExportDataUrl = null;
+
+      /* ---------------------------------------------------------------
+         2. DOM References
+      --------------------------------------------------------------- */
+      const bingoGrid = document.getElementById("bingoGrid");
+      const statusText = document.getElementById("statusText");
+      const cameraInput = document.getElementById("cameraInput");
+      const resetBtn = document.getElementById("resetBtn");
+      const primaryActionBtn = document.getElementById("primaryActionBtn");
+      const primaryActionIcon = document.getElementById("primaryActionIcon");
+      const primaryActionLabel = document.getElementById("primaryActionLabel");
+      const viewPreviewLink = document.getElementById("viewPreviewLink");
+
+      // Name Modal
+      const nameModal = document.getElementById("nameModal");
+      const nameModalPrompt = document.getElementById("nameModalPrompt");
+      const nameModalClose = document.getElementById("nameModalClose");
+      const modalPhotoPreview = document.getElementById("modalPhotoPreview");
+      const nameForm = document.getElementById("nameForm");
+      const personNameInput = document.getElementById("personNameInput");
+      const nameError = document.getElementById("nameError");
+      const nameDuplicateWarning = document.getElementById("nameDuplicateWarning");
+      const retakePhotoBtn = document.getElementById("retakePhotoBtn");
+
+      // Reset Modal
+      const resetModal = document.getElementById("resetModal");
+      const cancelResetBtn = document.getElementById("cancelResetBtn");
+      const confirmResetBtn = document.getElementById("confirmResetBtn");
+
+      // Preview Modal
+      const previewModal = document.getElementById("previewModal");
+      const previewCloseBtn = document.getElementById("previewCloseBtn");
+      const previewCloseBtn2 = document.getElementById("previewCloseBtn2");
+      const previewImage = document.getElementById("previewImage");
+      const previewDownloadBtn = document.getElementById("previewDownloadBtn");
+      const previewDownloadLabel = document.getElementById("previewDownloadLabel");
+
+      // Toast & Export Canvas
+      const toastEl = document.getElementById("toast");
+      const exportCanvas = document.getElementById("exportCanvas");
+
+      /* ---------------------------------------------------------------
+         3. LocalStorage Helpers
+      --------------------------------------------------------------- */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return Array(9).fill(null);
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 9) {
+            return parsed;
+          }
+        } catch (err) {
+          console.warn("Could not load bingo state:", err);
+        }
+        return Array(9).fill(null);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(boardState));
+        } catch (err) {
+          console.error("Failed to save state to localStorage:", err);
+          showToast("Storage full — try clearing unused tabs or retaking smaller photos.");
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         4. Toast Notification
+      --------------------------------------------------------------- */
+      let toastTimer = null;
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 2800);
+      }
+
+      /* ---------------------------------------------------------------
+         5. Render Board & Status
+      --------------------------------------------------------------- */
+      function getCompletedCount() {
+        return boardState.filter((item) => item && item.photo).length;
+      }
+
+      function renderBoard() {
+        bingoGrid.innerHTML = "";
+
+        BINGO_PROMPTS.forEach((prompt, idx) => {
+          const entry = boardState[idx];
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = "bingo-cell flex flex-col items-center justify-center p-1.5 text-center focus:outline-none focus:ring-2 focus:ring-[#f9db5c]";
+          cell.setAttribute("aria-label", `${prompt.text}${entry ? " (completed, tap to retake)" : " (tap to take photo)"}`);
+
+          if (entry && entry.photo) {
+            cell.classList.add("filled");
+
+            // Photo filling the square (name is intentionally excluded per requirement!)
+            const img = document.createElement("img");
+            img.src = entry.photo;
+            img.alt = prompt.text;
+            img.className = "bingo-cell-img";
+            cell.appendChild(img);
+
+            // Subtle retake badge on hover (desktop)
+            const badge = document.createElement("span");
+            badge.className = "retake-badge";
+            badge.textContent = "Retake";
+            cell.appendChild(badge);
+
+            // Rounded maroon pill at bottom with ONLY prompt text
+            const pill = document.createElement("div");
+            pill.className = "bingo-prompt-pill";
+            pill.textContent = prompt.text;
+            cell.appendChild(pill);
+          } else {
+            const emoji = document.createElement("div");
+            emoji.className = "text-[26px] sm:text-[32px] leading-none mb-1.5 select-none";
+            emoji.setAttribute("aria-hidden", "true");
+            emoji.textContent = prompt.emoji;
+
+            const text = document.createElement("div");
+            text.className = "text-[9.5px] sm:text-[10.5px] font-medium leading-[1.25] text-[#1f2421] px-0.5";
+            text.textContent = prompt.text;
+
+            cell.appendChild(emoji);
+            cell.appendChild(text);
+          }
+
+          cell.addEventListener("click", () => handleSquareClick(idx));
+          bingoGrid.appendChild(cell);
+        });
+
+        updateStatusUI();
+      }
+
+      function updateStatusUI() {
+        const count = getCompletedCount();
+        const isComplete = count === 9;
+
+        statusText.textContent = isComplete
+          ? "9/9 unique squares completed — BINGO! 🎉"
+          : `${count}/9 unique squares completed to win`;
+
+        if (isComplete) {
+          primaryActionIcon.textContent = "↓";
+          primaryActionLabel.textContent = "Download completed board";
+          viewPreviewLink.classList.remove("hidden");
+        } else {
+          primaryActionIcon.textContent = "👁";
+          primaryActionLabel.textContent = "Preview board";
+          viewPreviewLink.classList.add("hidden");
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         6. Camera Capture & Image Compression
+      --------------------------------------------------------------- */
+      function handleSquareClick(index) {
+        activeSquareIndex = index;
+        // Reset value so selecting the same file again still triggers 'change'
+        cameraInput.value = "";
+        cameraInput.click();
+      }
+
+      cameraInput.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file || activeSquareIndex === null) return;
+
+        compressImage(file, 720, 0.78)
+          .then((dataUrl) => {
+            pendingPhotoDataUrl = dataUrl;
+            openNameModal(activeSquareIndex, dataUrl);
+          })
+          .catch((err) => {
+            console.error("Image compression error:", err);
+            showToast("Could not process photo. Please try again.");
+          });
+      });
+
+      function compressImage(file, maxSize, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("FileReader failed"));
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Image load failed"));
+            img.onload = () => {
+              let { width, height } = img;
+              // Scale down so largest side is maxSize
+              if (width > height && width > maxSize) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else if (height >= width && height > maxSize) {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+
+              const canvas = document.createElement("canvas");
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, width, height);
+
+              resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         7. Name Entry Modal & Duplicate Warning
+      --------------------------------------------------------------- */
+      function openNameModal(index, photoDataUrl) {
+        const prompt = BINGO_PROMPTS[index];
+        nameModalPrompt.textContent = `${prompt.emoji} ${prompt.text}`;
+        modalPhotoPreview.src = photoDataUrl;
+        personNameInput.value = boardState[index]?.name || "";
+        nameError.classList.add("hidden");
+        nameDuplicateWarning.classList.add("hidden");
+        checkDuplicateName(personNameInput.value);
+
+        nameModal.classList.add("open");
+        setTimeout(() => personNameInput.focus(), 180);
+      }
+
+      function closeNameModal() {
+        nameModal.classList.remove("open");
+        pendingPhotoDataUrl = null;
+      }
+
+      function checkDuplicateName(rawName) {
+        const normalized = rawName.trim().toLowerCase();
+        if (!normalized) {
+          nameDuplicateWarning.classList.add("hidden");
+          return false;
+        }
+        const duplicateIdx = boardState.findIndex(
+          (item, idx) =>
+            idx !== activeSquareIndex &&
+            item &&
+            item.name &&
+            item.name.trim().toLowerCase() === normalized
+        );
+
+        if (duplicateIdx !== -1) {
+          nameDuplicateWarning.textContent = `Heads up: "${rawName.trim()}" is already used in another square. Try finding a unique person!`;
+          nameDuplicateWarning.classList.remove("hidden");
+          return true;
+        } else {
+          nameDuplicateWarning.classList.add("hidden");
+          return false;
+        }
+      }
+
+      personNameInput.addEventListener("input", () => {
+        nameError.classList.add("hidden");
+        checkDuplicateName(personNameInput.value);
+      });
+
+      nameModalClose.addEventListener("click", closeNameModal);
+
+      retakePhotoBtn.addEventListener("click", () => {
+        nameModal.classList.remove("open");
+        if (activeSquareIndex !== null) {
+          cameraInput.value = "";
+          cameraInput.click();
+        }
+      });
+
+      nameForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = personNameInput.value.trim();
+
+        if (!name) {
+          nameError.textContent = "Please enter the person's name to save this square.";
+          nameError.classList.remove("hidden");
+          personNameInput.focus();
+          return;
+        }
+
+        if (activeSquareIndex !== null && pendingPhotoDataUrl) {
+          boardState[activeSquareIndex] = {
+            photo: pendingPhotoDataUrl,
+            name: name
+          };
+          saveState();
+          renderBoard();
+          closeNameModal();
+
+          const count = getCompletedCount();
+          if (count === 9) {
+            showToast("🎉 Bingo complete! Tap Download to save your board.");
+          } else {
+            showToast(`Square saved! (${count}/9 completed)`);
+          }
+        }
+      });
+
+      /* ---------------------------------------------------------------
+         8. Reset Modal
+      --------------------------------------------------------------- */
+      resetBtn.addEventListener("click", () => {
+        resetModal.classList.add("open");
+      });
+
+      cancelResetBtn.addEventListener("click", () => {
+        resetModal.classList.remove("open");
+      });
+
+      confirmResetBtn.addEventListener("click", () => {
+        boardState = Array(9).fill(null);
+        saveState();
+        renderBoard();
+        resetModal.classList.remove("open");
+        showToast("Board has been reset.");
+      });
+
+      /* ---------------------------------------------------------------
+         9. Primary Action Button & Preview Modal
+      --------------------------------------------------------------- */
+      primaryActionBtn.addEventListener("click", async () => {
+        const count = getCompletedCount();
+        if (count === 9) {
+          showToast("Generating your 3×4 PNG...");
+          await generateExportCanvas();
+          triggerDownload();
+        } else {
+          await openPreviewModal();
+        }
+      });
+
+      viewPreviewLink.addEventListener("click", openPreviewModal);
+
+      async function openPreviewModal() {
+        await generateExportCanvas();
+        previewImage.src = latestExportDataUrl;
+        const count = getCompletedCount();
+        previewDownloadLabel.textContent =
+          count === 9 ? "Download PNG" : `Download PNG (${count}/9)`;
+        previewModal.classList.add("open");
+      }
+
+      function closePreviewModal() {
+        previewModal.classList.remove("open");
+      }
+
+      previewCloseBtn.addEventListener("click", closePreviewModal);
+      previewCloseBtn2.addEventListener("click", closePreviewModal);
+
+      previewDownloadBtn.addEventListener("click", () => {
+        if (latestExportDataUrl) {
+          triggerDownload();
+        }
+      });
+
+      function triggerDownload() {
+        if (!latestExportDataUrl) return;
+        const link = document.createElement("a");
+        link.download = "IB-Christmas-Bingo-2026.png";
+        link.href = latestExportDataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Downloaded IB-Christmas-Bingo-2026.png!");
+      }
+
+      // Close modals when clicking backdrop
+      [nameModal, resetModal, previewModal].forEach((modal) => {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) {
+            modal.classList.remove("open");
+          }
+        });
+      });
+
+      /* ---------------------------------------------------------------
+         10. High-Res 3x4 PNG Generator (Reference 1c / 2c.png)
+      --------------------------------------------------------------- */
+      function loadImageAsync(src) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const words = text.split(" ");
+        const lines = [];
+        let line = "";
+        for (let i = 0; i < words.length; i++) {
+          const testLine = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(testLine).width > maxWidth && line) {
+            lines.push(line);
+            line = words[i];
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function drawHollyBranches(ctx) {
+        ctx.save();
+        // Top-right arching leafy branches
+        const leaves = [
+          { x: 640, y: 20, rot: -0.45, s: 1.0, c: "#4e8064" },
+          { x: 700, y: 55, rot: -0.2, s: 1.15, c: "#2b5941" },
+          { x: 750, y: 25, rot: 0.3, s: 1.05, c: "#6f9f82" },
+          { x: 820, y: 65, rot: -0.4, s: 1.2, c: "#34644b" },
+          { x: 890, y: 35, rot: 0.5, s: 1.0, c: "#7ca88d" },
+          { x: 960, y: 95, rot: -0.55, s: 1.15, c: "#2b5941" },
+          { x: 1030, y: 120, rot: 0.25, s: 1.1, c: "#5d8e71" },
+          { x: 1085, y: 165, rot: -0.35, s: 1.2, c: "#254d38" },
+          { x: 1120, y: 110, rot: 0.65, s: 0.9, c: "#6f9f82" }
+        ];
+
+        // Stem line
+        ctx.strokeStyle = "#2b5941";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(620, -10);
+        ctx.bezierCurveTo(780, 40, 960, 80, 1140, 180);
+        ctx.stroke();
+
+        leaves.forEach((l) => {
+          ctx.save();
+          ctx.translate(l.x, l.y);
+          ctx.rotate(l.rot);
+          ctx.scale(l.s, l.s);
+          ctx.fillStyle = l.c;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(-18, -14, -18, -42, 0, -56);
+          ctx.bezierCurveTo(18, -42, 18, -14, 0, 0);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Red holly berries
+        const berries = [
+          [660, 46], [680, 38], [735, 65], [790, 40],
+          [870, 78], [895, 68], [985, 118], [1012, 108],
+          [1060, 148], [1095, 138]
+        ];
+        ctx.fillStyle = "#c01c22";
+        berries.forEach(([bx, by]) => {
+          ctx.beginPath();
+          ctx.arc(bx, by, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.45)";
+          ctx.beginPath();
+          ctx.arc(bx - 3, by - 3, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#c01c22";
+        });
+        ctx.restore();
+      }
+
+      function drawPeekingReindeer(ctx, gridX, gridY) {
+        ctx.save();
+        // Position anchored to top-left corner of the 3x3 grid
+        const cx = gridX + 125;
+        const headY = gridY - 92;
+
+        // Antlers (red)
+        ctx.strokeStyle = "#b80000";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Left antler
+        ctx.lineWidth = 24;
+        ctx.beginPath();
+        ctx.moveTo(cx - 58, headY - 62);
+        ctx.quadraticCurveTo(cx - 108, headY - 125, cx - 120, headY - 175);
+        ctx.stroke();
+
+        ctx.lineWidth = 17;
+        ctx.beginPath();
+        ctx.moveTo(cx - 90, headY - 110);
+        ctx.lineTo(cx - 135, headY - 130);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 78, headY - 92);
+        ctx.lineTo(cx - 60, headY - 140);
+        ctx.stroke();
+
+        // Right antler
+        ctx.lineWidth = 24;
+        ctx.beginPath();
+        ctx.moveTo(cx + 58, headY - 62);
+        ctx.quadraticCurveTo(cx + 108, headY - 125, cx + 115, headY - 180);
+        ctx.stroke();
+
+        ctx.lineWidth = 17;
+        ctx.beginPath();
+        ctx.moveTo(cx + 90, headY - 110);
+        ctx.lineTo(cx + 135, headY - 128);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + 76, headY - 90);
+        ctx.lineTo(cx + 58, headY - 138);
+        ctx.stroke();
+
+        // Ears
+        ctx.fillStyle = "#d9a977";
+        ctx.beginPath();
+        ctx.ellipse(cx - 72, headY - 36, 40, 18, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cx + 72, headY - 36, 40, 18, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Shoulders / body peeking behind top edge
+        ctx.fillStyle = "#d9a977";
+        ctx.beginPath();
+        ctx.ellipse(cx, gridY - 5, 118, 65, 0, Math.PI, 0, false);
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = "#dfa974";
+        ctx.beginPath();
+        ctx.ellipse(cx, headY, 82, 74, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Snout
+        ctx.fillStyle = "#e5b887";
+        ctx.beginPath();
+        ctx.ellipse(cx, headY + 26, 48, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eyes (cute dark ovals)
+        ctx.fillStyle = "#0e0e0e";
+        ctx.beginPath();
+        ctx.ellipse(cx - 28, headY - 14, 7.5, 15, 0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cx + 28, headY - 14, 7.5, 15, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Nose (big glossy black oval)
+        ctx.fillStyle = "#0a0a0a";
+        ctx.beginPath();
+        ctx.ellipse(cx, headY + 22, 24, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hooves gripping the top edge of the board
+        // Left paw
+        ctx.save();
+        ctx.translate(gridX + 18, gridY + 4);
+        ctx.rotate(-0.22);
+        ctx.fillStyle = "#dfa974";
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 42, 46, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0b0b0b";
+        ctx.beginPath();
+        ctx.ellipse(0, 22, 34, 20, 0, 0, Math.PI);
+        ctx.fill();
+        ctx.restore();
+
+        // Right paw
+        ctx.save();
+        ctx.translate(gridX + 235, gridY + 4);
+        ctx.rotate(0.22);
+        ctx.fillStyle = "#dfa974";
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 42, 46, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#0b0b0b";
+        ctx.beginPath();
+        ctx.ellipse(0, 22, 34, 20, 0, 0, Math.PI);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      async function generateExportCanvas() {
+        const ctx = exportCanvas.getContext("2d");
+        const W = 1200;
+        const H = 1600;
+
+        // Wait for custom fonts to be ready
+        if (document.fonts && document.fonts.ready) {
+          try {
+            await document.fonts.ready;
+          } catch (_) {}
+        }
+
+        // 1. Warm cream background (#fdfbe9)
+        ctx.fillStyle = "#fdfbe9";
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. Top-right holly branches
+        drawHollyBranches(ctx);
+
+        // Grid dimensions
+        const boardPadX = 68;
+        const boardW = W - boardPadX * 2;
+        const boardH = 1140;
+        const boardX = boardPadX;
+        const boardY = 390;
+        const borderThick = 16;
+        const gap = 14;
+        const cellW = (boardW - borderThick * 2 - gap * 2) / 3;
+        const cellH = (boardH - borderThick * 2 - gap * 2) / 3;
+
+        // 3. Cursive "have a jolly" & bold "CHRISTMAS" header
+        ctx.save();
+        ctx.fillStyle = "#a12c30";
+        ctx.font = "700 84px 'Great Vibes', Georgia, cursive";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText("have a jolly", boardX + boardW - 10, boardY - 122);
+
+        ctx.fillStyle = "#99282c";
+        ctx.font = "900 112px 'Montserrat', 'Inter', sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText("CHRISTMAS", boardX + boardW - 4, boardY - 26);
+        ctx.restore();
+
+        // 4. Forest green outer 3x3 grid container
+        ctx.fillStyle = "#224234";
+        drawRoundedRect(ctx, boardX, boardY, boardW, boardH, 24);
+        ctx.fill();
+
+        // 5. Preload any filled photos
+        const loadedImages = await Promise.all(
+          boardState.map((entry) =>
+            entry && entry.photo ? loadImageAsync(entry.photo) : Promise.resolve(null)
+          )
+        );
+
+        // 6. Draw all 9 cells
+        for (let i = 0; i < 9; i++) {
+          const row = Math.floor(i / 3);
+          const col = i % 3;
+          const cx = boardX + borderThick + col * (cellW + gap);
+          const cy = boardY + borderThick + row * (cellH + gap);
+          const prompt = BINGO_PROMPTS[i];
+          const img = loadedImages[i];
+
+          ctx.save();
+          drawRoundedRect(ctx, cx, cy, cellW, cellH, 16);
+          ctx.fillStyle = "#fdfbe9";
+          ctx.fill();
+          ctx.clip();
+
+          if (img) {
+            // Center-crop photo to fill cell (cover)
+            const imgAspect = img.width / img.height;
+            const cellAspect = cellW / cellH;
+            let drawW, drawH, drawX, drawY;
+
+            if (imgAspect > cellAspect) {
+              drawH = cellH;
+              drawW = cellH * imgAspect;
+              drawX = cx - (drawW - cellW) / 2;
+              drawY = cy;
+            } else {
+              drawW = cellW;
+              drawH = cellW / imgAspect;
+              drawX = cx;
+              drawY = cy - (drawH - cellH) / 2;
+            }
+            ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+            // Subtle dark gradient pill behind prompt text at bottom
+            ctx.font = "600 18px 'Inter', sans-serif";
+            const lines = wrapCanvasText(ctx, prompt.text, cellW - 44);
+            const lineHeight = 23;
+            const pillH = lines.length * lineHeight + 16;
+            const pillW = cellW - 24;
+            const pillX = cx + 12;
+            const pillY = cy + cellH - pillH - 12;
+
+            ctx.fillStyle = "rgba(18, 30, 24, 0.68)";
+            drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 10);
+            ctx.fill();
+
+            ctx.fillStyle = "#fdfbe9";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            lines.forEach((line, li) => {
+              ctx.fillText(
+                line,
+                cx + cellW / 2,
+                pillY + 8 + li * lineHeight + lineHeight / 2
+              );
+            });
+          } else {
+            // Blank cream cell with prompt text centered near the bottom
+            ctx.font = "600 18px 'Inter', sans-serif";
+            const lines = wrapCanvasText(ctx, prompt.text, cellW - 36);
+            const lineHeight = 24;
+            const totalTextH = lines.length * lineHeight;
+            const startY = cy + cellH - totalTextH - 18;
+
+            ctx.fillStyle = "#1f2421";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            lines.forEach((line, li) => {
+              ctx.fillText(line, cx + cellW / 2, startY + li * lineHeight);
+            });
+          }
+
+          ctx.restore();
+        }
+
+        // 7. Cute peeking reindeer overlapping top-left corner of the grid
+        drawPeekingReindeer(ctx, boardX, boardY);
+
+        latestExportDataUrl = exportCanvas.toDataURL("image/png");
+        return latestExportDataUrl;
+      }
+
+      /* ---------------------------------------------------------------
+         11. Snowfall Animation & Accumulating Snowdrift
+      --------------------------------------------------------------- */
+      const snowCanvas = document.getElementById("snowCanvas");
+      const sCtx = snowCanvas.getContext("2d");
+
+      let snowW = window.innerWidth;
+      let snowH = window.innerHeight;
+      const BIN_SIZE = 6;
+      let pileHeights = [];
+      let snowflakes = [];
+
+      function initSnow() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        snowW = window.innerWidth;
+        snowH = window.innerHeight;
+        snowCanvas.width = snowW * dpr;
+        snowCanvas.height = snowH * dpr;
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const numBins = Math.ceil(snowW / BIN_SIZE) + 1;
+        pileHeights = new Array(numBins).fill(0).map((_, i) => {
+          // Subtle soft initial uneven base drift
+          return 4 + Math.sin(i * 0.25) * 2.5 + Math.cos(i * 0.11) * 1.5;
+        });
+
+        const flakeCount = Math.min(75, Math.max(38, Math.floor(snowW / 10)));
+        snowflakes = [];
+        for (let i = 0; i < flakeCount; i++) {
+          snowflakes.push(createFlake(true));
+        }
+      }
+
+      function createFlake(randomY = false) {
+        const r = Math.random() * 2.6 + 1.2;
+        return {
+          x: Math.random() * snowW,
+          y: randomY ? Math.random() * snowH : -10,
+          r,
+          speedY: 0.45 + r * 0.32 + Math.random() * 0.35,
+          driftAmp: 0.25 + Math.random() * 0.55,
+          phase: Math.random() * Math.PI * 2,
+          opacity: 0.45 + Math.random() * 0.5
+        };
+      }
+
+      function addSnowToPile(x, radius) {
+        const maxPileHeight = Math.min(82, snowH * 0.12);
+        const centerBin = Math.max(0, Math.min(pileHeights.length - 1, Math.floor(x / BIN_SIZE)));
+        const spread = 3;
+
+        for (let offset = -spread; offset <= spread; offset++) {
+          const idx = centerBin + offset;
+          if (idx >= 0 && idx < pileHeights.length) {
+            const weight = Math.exp(-(offset * offset) / 4.5);
+            pileHeights[idx] = Math.min(
+              maxPileHeight,
+              pileHeights[idx] + radius * 0.22 * weight
+            );
+          }
+        }
+      }
+
+      function animateSnow() {
+        sCtx.clearRect(0, 0, snowW, snowH);
+
+        // Draw falling flakes
+        for (let i = 0; i < snowflakes.length; i++) {
+          const f = snowflakes[i];
+          f.phase += 0.015;
+          f.y += f.speedY;
+          f.x += Math.sin(f.phase) * f.driftAmp;
+
+          if (f.x < -10) f.x = snowW + 10;
+          if (f.x > snowW + 10) f.x = -10;
+
+          const binIdx = Math.max(0, Math.min(pileHeights.length - 1, Math.floor(f.x / BIN_SIZE)));
+          const groundY = snowH - (pileHeights[binIdx] || 0);
+
+          if (f.y + f.r >= groundY) {
+            addSnowToPile(f.x, f.r);
+            snowflakes[i] = createFlake(false);
+          }
+
+          sCtx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+          sCtx.beginPath();
+          sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          sCtx.fill();
+        }
+
+        // Draw soft uneven snowdrift pile at bottom
+        if (pileHeights.length > 1) {
+          const grad = sCtx.createLinearGradient(0, snowH - 80, 0, snowH);
+          grad.addColorStop(0, "rgba(255, 255, 255, 0.94)");
+          grad.addColorStop(1, "rgba(232, 244, 242, 0.98)");
+
+          sCtx.fillStyle = grad;
+          sCtx.beginPath();
+          sCtx.moveTo(0, snowH);
+          for (let i = 0; i < pileHeights.length; i++) {
+            const x = i * BIN_SIZE;
+            const y = snowH - pileHeights[i];
+            if (i === 0) {
+              sCtx.lineTo(x, y);
+            } else {
+              const prevX = (i - 1) * BIN_SIZE;
+              const prevY = snowH - pileHeights[i - 1];
+              const midX = (prevX + x) / 2;
+              const midY = (prevY + y) / 2;
+              sCtx.quadraticCurveTo(prevX, prevY, midX, midY);
+            }
+          }
+          sCtx.lineTo(snowW, snowH);
+          sCtx.closePath();
+          sCtx.fill();
+        }
+
+        requestAnimationFrame(animateSnow);
+      }
+
+      let resizeTimeout;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(initSnow, 180);
+      });
+
+      /* ---------------------------------------------------------------
+         12. Initialize App
+      --------------------------------------------------------------- */
+      renderBoard();
+      initSnow();
+      animateSnow();
+    })();
+  </script>
+</body>
+</html>
