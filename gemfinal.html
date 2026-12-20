@@ -802,13 +802,16 @@
         ctx.fillStyle = '#FFFEF0';
         ctx.fillRect(0, 0, W, H);
 
-        // 2. Holly / mistletoe top-right
+        // 2. Holly / mistletoe top-right, lowered to balance the poster
+        ctx.save();
+        ctx.translate(0, 95);
         drawHollyBranches(ctx);
+        ctx.restore();
 
         // 3. Grid geometry
         const gridW = 1024;
         const gridX = (W - gridW) / 2; // Center the grid horizontally
-        const gridY = 305;
+        const gridY = 375;
         const gridH = 1218;
         const pad = 20;
         const gap = 16;
