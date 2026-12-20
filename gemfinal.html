@@ -806,9 +806,9 @@
         drawHollyBranches(ctx);
 
         // 3. Grid geometry
-        const gridX = 88;
+        const gridW = 1024;
+        const gridX = (W - gridW) / 2; // Center the grid horizontally
         const gridY = 305;
-        const gridW = W - gridX * 2; // 1024
         const gridH = 1218;
         const pad = 20;
         const gap = 16;
@@ -818,13 +818,13 @@
         // 4. Title text above grid
         ctx.save();
         ctx.fillStyle = '#9B2D30';
-        ctx.textAlign = 'right';
+        ctx.textAlign = 'center';
         ctx.font = '700 76px "Dancing Script", cursive';
-        ctx.fillText('have a jolly', W - 92, 182);
+        ctx.fillText('have a jolly', W / 2, 182);
 
-        ctx.textAlign = 'right';
+        ctx.textAlign = 'center';
         ctx.font = '900 104px "Inter", Arial, sans-serif';
-        ctx.fillText('CHRISTMAS', W - 88, 272);
+        ctx.fillText('CHRISTMAS', W / 2, 272);
         ctx.restore();
 
         // 5. Dark forest green outer grid frame
@@ -962,7 +962,6 @@
         previewModal.classList.add('hidden');
         previewModal.classList.remove('flex');
       });
-
       // ============================================================
       // 7. FALLING & ACCUMULATING SNOW CANVAS
       // ============================================================
